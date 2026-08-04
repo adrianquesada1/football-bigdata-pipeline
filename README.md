@@ -39,12 +39,13 @@ API-Football (live) ──▶ Kafka Producer ──▶ topic football_events
 - **Transformación Silver**: limpieza, tipado y normalización con PySpark/SparkSQL, generando tablas Parquet optimizadas separadas por partido y por equipo.
 - **KPIs Gold**: métricas agregadas por equipo y temporada — partidos jugados/ganados/perdidos, goles a favor/en contra, precisión media de pase, puntos acumulados y un *Dominance Index* por partido.
 - **Streaming en tiempo real**: un producer de Kafka consulta los partidos en directo y publica eventos de gol en el topic `football_events`; Spark Structured Streaming los consume y agrega en ventanas temporales de 5 minutos.
-- **Infraestructura como código**: todo el stack se despliega mediante Docker Compose sobre una instancia EC2, con scripts de arranque/parada y comprobación de estado.
+- **Infraestructura como código**: todo el stack se despliega mediante Docker Compose (broker de Kafka + Jupyter con PySpark), con scripts de comprobación de estado.
 
 ## Estructura del repositorio
 
 ```
 ├── docker/
+│   ├── docker-compose.yaml       # Kafka broker + Spark/Jupyter
 │   └── setup_kafka_spark.sh      # comprobación y setup de dependencias Kafka-Spark
 ├── streaming/
 │   ├── producer_live.py          # productor Kafka: consulta API-Football y publica eventos de gol
@@ -61,20 +62,31 @@ API-Football (live) ──▶ Kafka Producer ──▶ topic football_events
    ```bash
    export API_FOOTBALL_KEY="tu_api_key_aqui"
    ```
-2. Levanta la infraestructura (Kafka, Spark, Jupyter) con Docker Compose.
-3. Comprueba que los contenedores están operativos:
+2. Crea la red externa que usa Docker Compose (una sola vez):
    ```bash
-   bash docker/setup_kafka_spark.sh
+   docker network create bigdata-network
    ```
-4. Lanza el productor de eventos en vivo:
+3. Levanta la infraestructura (Kafka broker + Spark/Jupyter):
    ```bash
-   python3 streaming/producer_live.py
+   cd docker
+   docker compose up -d
    ```
-5. En otra terminal, inspecciona los eventos entrando al topic:
+   Esto arranca:
+   - Un broker de Kafka (`localhost:9092`)
+   - Un contenedor Jupyter con PySpark (`localhost:8888`, token `bigdata`)
+4. Comprueba que los contenedores están operativos:
    ```bash
-   bash streaming/read_kafka.sh
+   bash setup_kafka_spark.sh
    ```
-6. Abre `streaming/streaming_goles.ipynb` en Jupyter para ver la agregación en tiempo real por ventanas de 5 minutos.
+5. Lanza el productor de eventos en vivo:
+   ```bash
+   python3 ../streaming/producer_live.py
+   ```
+6. En otra terminal, inspecciona los eventos entrando al topic:
+   ```bash
+   bash ../streaming/read_kafka.sh
+   ```
+7. Abre `streaming/streaming_goles.ipynb` en Jupyter (`localhost:8888`) para ver la agregación en tiempo real por ventanas de 5 minutos.
 
 > Nota: este repositorio incluye los componentes de streaming y orquestación. Los DAGs de Airflow y los notebooks de transformación Silver/Gold se han desarrollado en el mismo proyecto y no se han incorporado, solo se centra en la parte de streaming.
 
