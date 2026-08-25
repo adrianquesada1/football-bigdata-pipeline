@@ -104,3 +104,7 @@ API-Football (live) ──▶ Kafka Producer ──▶ topic football_events
 | Streaming | Eventos de gol detectados y agregados en ventanas de 5 minutos |
 
 Capturas del pipeline en ejecución disponibles en [`docs/screenshots`](docs/screenshots).
+
+## Autor
+
+Adrián Quesada Martínez
